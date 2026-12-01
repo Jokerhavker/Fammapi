@@ -1,0 +1,8 @@
+{
+  "name": "Famnify",
+  "description": "An API and frontend interface to extract Fampay transaction details from Gmail using UTR or Transaction ID.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

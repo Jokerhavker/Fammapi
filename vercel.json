@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/fampay",
+      "destination": "/api/fampay"
+    },
+    {
+      "source": "/api/fampay",
+      "destination": "/api/fampay"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
