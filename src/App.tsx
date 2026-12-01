@@ -98,7 +98,7 @@ export default function App() {
                   <input
                     type="text"
                     className="w-full bg-neutral-950/80 border border-neutral-800 text-neutral-100 focus:border-indigo-500/50 rounded-xl px-5 py-3.5 pl-12 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all font-mono text-sm placeholder:text-neutral-600 placeholder:font-sans"
-                    placeholder="Enter UTR (12 digits) or Txn ID (e.g., FMPY...)"
+                    placeholder="Enter UTR (12 digits), Txn ID (e.g., FMPY...), or Purpose"
                     value={transactionId}
                     onChange={(e) => setTransactionId(e.target.value)}
                     disabled={loading}
@@ -136,7 +136,7 @@ export default function App() {
                 </span>
               </div>
               <p className="text-xs text-neutral-400 leading-relaxed font-sans">
-                Send direct HTTP requests using either route to fetch decoded Fampay email details as raw structured JSON:
+                Send direct HTTP requests using any of these routes to fetch decoded Fampay email details as raw structured JSON:
               </p>
 
               <div className="space-y-3">
@@ -194,6 +194,38 @@ export default function App() {
                     </button>
                     <a
                       href={`${origin}/fampay?id=YOUR_TRANSACTION`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-1.5 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-lg transition-colors"
+                      title="Open JSON in New Tab"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Route C - purpose */}
+                <div className="bg-neutral-950/80 p-3.5 rounded-xl border border-neutral-800/60 flex items-center justify-between gap-3 group">
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[9px] text-indigo-400 font-mono uppercase tracking-wider block mb-0.5 font-bold">3. Query by Purpose Parameter (?purpose=)</span>
+                    <code className="text-xs text-neutral-300 font-mono block truncate select-all">
+                      {`${origin}/fampay?purpose=PURPOSE`}
+                    </code>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <button
+                      onClick={() => handleCopy(`${origin}/fampay?purpose=PURPOSE`, 'api_purpose')}
+                      className="p-1.5 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                      title="Copy URL"
+                    >
+                      {copiedText === 'api_purpose' ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      ) : (
+                        <Clipboard className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    <a
+                      href={`${origin}/fampay?purpose=PURPOSE`}
                       target="_blank"
                       rel="noreferrer"
                       className="p-1.5 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-lg transition-colors"
@@ -313,15 +345,27 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Transaction ID */}
-                      <div className="bg-neutral-950/40 p-4 rounded-xl border border-neutral-800/50">
-                        <div className="flex items-center gap-2 text-neutral-500 mb-2">
-                          <Receipt className="w-3.5 h-3.5" />
-                          <span className="text-[10px] uppercase tracking-wider font-semibold">Fampay Txn ID</span>
+                      {/* Transaction ID & Purpose */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="bg-neutral-950/40 p-4 rounded-xl border border-neutral-800/50">
+                          <div className="flex items-center gap-2 text-neutral-500 mb-2">
+                            <Receipt className="w-3.5 h-3.5" />
+                            <span className="text-[10px] uppercase tracking-wider font-semibold">Fampay Txn ID</span>
+                          </div>
+                          <span className="text-sm font-mono text-neutral-200 block break-all">
+                            {result.results[0].txn_id || <span className="text-neutral-600 italic text-xs">Not found in email</span>}
+                          </span>
                         </div>
-                        <span className="text-sm font-mono text-neutral-200 block break-all">
-                          {result.results[0].txn_id || <span className="text-neutral-600 italic text-xs">Not found in email</span>}
-                        </span>
+
+                        <div className="bg-neutral-950/40 p-4 rounded-xl border border-neutral-800/50">
+                          <div className="flex items-center gap-2 text-neutral-500 mb-2">
+                            <FileText className="w-3.5 h-3.5" />
+                            <span className="text-[10px] uppercase tracking-wider font-semibold">Purpose</span>
+                          </div>
+                          <span className="text-sm font-medium text-neutral-200 block break-words">
+                            {result.results[0].purpose || <span className="text-neutral-600 italic text-xs">Not found in email</span>}
+                          </span>
+                        </div>
                       </div>
 
                       {/* Timestamp metadata */}

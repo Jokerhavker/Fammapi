@@ -65,6 +65,25 @@ const cleanBody = (text: string) => {
   return cleaned.replace(/\s+/g, ' ').trim();
 };
 
+const cleanBodyLines = (text: string) => {
+  let cleaned = text
+    .replace(/&nbsp;/ig, ' ')
+    .replace(/&amp;/ig, '&')
+    .replace(/&lt;/ig, '<')
+    .replace(/&gt;/ig, '>')
+    .replace(/&quot;/ig, '"')
+    .replace(/&#39;/ig, "'")
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:tr|p|div|li|h[1-6]|table|section)>/gi, '\n');
+
+  cleaned = cleaned.replace(/<[^>]*>/g, ' ');
+  return cleaned
+    .split(/[\r\n]+/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+};
+
 export default async function handler(req: any, res: any) {
   // CORS Headers
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -79,10 +98,10 @@ export default async function handler(req: any, res: any) {
     return res.status(200).end();
   }
 
-  const id = (req.query.id || req.query.utr) as string;
+  const id = ((req.query.id || req.query.utr || req.query.purpose) as string | undefined)?.trim();
 
   if (!id) {
-    return res.status(400).json({ error: 'Provide UTR or Transaction ID via id= or utr= query parameters' });
+    return res.status(400).json({ error: 'Provide UTR, Transaction ID, or Purpose via id=, utr=, or purpose= query parameters' });
   }
 
   try {
@@ -118,6 +137,7 @@ export default async function handler(req: any, res: any) {
 
     const rawBody = extractParts(msg.data.payload || {});
     const body = cleanBody(rawBody);
+    const lineBody = cleanBodyLines(rawBody);
 
     // Attempt extracting details using multi-pattern regexes
     const amount = 
@@ -140,6 +160,16 @@ export default async function handler(req: any, res: any) {
       body.match(/from\s+([A-Z\s]+?)(?=\s+(?:to|on|via|at|for|UTR|Ref)\b)/i)?.[1]?.trim() ||
       body.match(/Paid\s+by\s+([A-Z\s]+?)(?=\s+(?:to|on|via|at)\b)/i)?.[1]?.trim() ||
       body.match(/from\s+([A-Z\s]{2,30})/i)?.[1]?.trim();
+
+    const rawPurpose =
+      lineBody.match(/(?:^|\n)\s*Purpose\s*[:\-]\s*([^\n]+)/i)?.[1]?.trim() ||
+      lineBody.match(/(?:^|\n)\s*Purpose\s*[:\-]\s*\n\s*([^\n]+)/i)?.[1]?.trim() ||
+      body.match(/\bPurpose\s*[:\-]\s*(.+?)(?=\s+(?:Transaction\s*ID|Txn\s*ID|Date|Updated\s*Balance|Balance|UTR|Ref\s*(?:No|Number)?|UPI\s*Ref|Amount|Payment|Status)\b|$)/i)?.[1]?.trim() ||
+      '';
+
+    const purpose = /^(?:Transaction\s*ID|Txn\s*ID|Date|Updated\s*Balance|Balance|UTR|Ref\s*(?:No|Number)?|UPI\s*Ref|Amount|Payment|Status)\s*[:\-]/i.test(rawPurpose)
+      ? ''
+      : rawPurpose;
 
     // Parse date header or internalDate safely
     const headers = msg.data.payload?.headers || [];
@@ -191,6 +221,7 @@ export default async function handler(req: any, res: any) {
           time: formatCustomTime(dateObj),
           txn_id: txn || "",
           utr: utr || "",
+          purpose: purpose || "",
           Payment: paymentStatus
         }
       ],
